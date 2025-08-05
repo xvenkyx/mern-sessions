@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Event Loop Visualizer</title>
+    <style>
+      body {
+        font-family: "Arial", sans-serif;
+        margin: 0;
+        padding: 20px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        text-align: center;
+        font-size: 2.5em;
+        margin-bottom: 10px;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .subtitle {
+        text-align: center;
+        font-size: 1.2em;
+        margin-bottom: 30px;
+        opacity: 0.9;
+      }
+
+      .restaurant {
+        display: grid;
+        grid-template-columns: 1fr 300px;
+        gap: 20px;
+        margin-bottom: 30px;
+      }
+
+      .main-area {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .waiter-section {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .waiter {
+        font-size: 4em;
+        margin: 10px;
+        transition: transform 0.3s ease;
+      }
+
+      .waiter.working {
+        transform: scale(1.2);
+        animation: bounce 0.5s ease;
+      }
+
+      .waiter-status {
+        font-size: 1.3em;
+        font-weight: bold;
+        min-height: 30px;
+        padding: 10px;
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 8px;
+        margin: 10px 0;
+      }
+
+      .queues {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 15px;
+      }
+
+      .queue {
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 10px;
+        padding: 15px;
+        min-height: 120px;
+      }
+
+      .queue h3 {
+        margin: 0 0 15px 0;
+        font-size: 1.1em;
+        text-align: center;
+        padding: 8px;
+        border-radius: 5px;
+      }
+
+      .call-stack {
+        background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+      }
+
+      .microtask-queue {
+        background: linear-gradient(45deg, #4ecdc4, #44a08d);
+      }
+
+      .timer-queue {
+        background: linear-gradient(45deg, #feca57, #ff9ff3);
+      }
+
+      .callback-queue {
+        background: linear-gradient(45deg, #48dbfb, #0abde3);
+      }
+
+      .queue-items {
+        min-height: 80px;
+      }
+
+      .queue-item {
+        background: rgba(255, 255, 255, 0.9);
+        color: #333;
+        padding: 8px 12px;
+        margin: 5px 0;
+        border-radius: 5px;
+        font-size: 0.9em;
+        animation: slideIn 0.3s ease;
+        border-left: 4px solid #333;
+      }
+
+      .controls {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 15px;
+        padding: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .control-section {
+        margin-bottom: 20px;
+      }
+
+      .control-section h3 {
+        margin: 0 0 15px 0;
+        font-size: 1.2em;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+        padding-bottom: 8px;
+      }
+
+      button {
+        background: linear-gradient(45deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        padding: 12px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 0.9em;
+        margin: 5px;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+      }
+
+      button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+      }
+
+      button:active {
+        transform: translateY(0);
+      }
+
+      .step-btn {
+        background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+        width: 100%;
+        font-size: 1.1em;
+        font-weight: bold;
+        margin: 10px 0;
+      }
+
+      .output {
+        background: #000;
+        color: #00ff00;
+        padding: 15px;
+        border-radius: 8px;
+        font-family: "Courier New", monospace;
+        min-height: 100px;
+        max-height: 200px;
+        overflow-y: auto;
+        font-size: 0.9em;
+        line-height: 1.4;
+      }
+
+      .output-line {
+        margin: 2px 0;
+        animation: fadeIn 0.5s ease;
+      }
+
+      @keyframes bounce {
+        0%,
+        20%,
+        60%,
+        100% {
+          transform: scale(1.2);
+        }
+        40% {
+          transform: scale(1.3);
+        }
+        80% {
+          transform: scale(1.1);
+        }
+      }
+
+      @keyframes slideIn {
+        from {
+          transform: translateX(-20px);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      .phase {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 10px;
+        border-radius: 8px;
+        margin: 10px 0;
+        font-weight: bold;
+        text-align: center;
+      }
+
+      .current-phase {
+        background: rgba(255, 215, 0, 0.3);
+        border: 2px solid gold;
+      }
+
+      .back-button {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 12px 20px;
+        border-radius: 50px;
+        text-decoration: none;
+        font-weight: 500;
+        transition: all 0.3s ease;
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .back-button:hover {
+        background: rgba(255, 255, 255, 0.2);
+        transform: translateX(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+      }
+    </style>
+  </head>
+  <body>
+    <a href="section1.html" class="back-button">← Back to Section 1</a>
+
+    <div class="container">
+      <h1>🍽️ Event Loop Restaurant</h1>
+      <p class="subtitle">Watch the super-efficient waiter in action!</p>
+
+      <div class="restaurant">
+        <div class="main-area">
+          <div class="waiter-section">
+            <div class="waiter" id="waiter">🏃‍♂️</div>
+            <div class="waiter-status" id="waiter-status">
+              Ready to serve customers!
+            </div>
+          </div>
+
+          <div class="queues">
+            <div class="queue">
+              <h3 class="call-stack">📋 Current Tasks (Call Stack)</h3>
+              <div class="queue-items" id="call-stack"></div>
+            </div>
+
+            <div class="queue">
+              <h3 class="microtask-queue">⚡ VIP Rush (Microtasks)</h3>
+              <div class="queue-items" id="microtask-queue"></div>
+            </div>
+
+            <div class="queue">
+              <h3 class="timer-queue">⏰ Kitchen Timers</h3>
+              <div class="queue-items" id="timer-queue"></div>
+            </div>
+
+            <div class="queue">
+              <h3 class="callback-queue">📝 Regular Orders (Callbacks)</h3>
+              <div class="queue-items" id="callback-queue"></div>
+            </div>
+          </div>
+
+          <div class="phase" id="current-phase">
+            Phase: Waiting for orders...
+          </div>
+        </div>
+
+        <div class="controls">
+          <div class="control-section">
+            <h3>🎬 Add Orders</h3>
+            <button onclick="addConsoleLog()">Console.log</button>
+            <button onclick="addPromise()">Promise</button>
+            <button onclick="addTimeout()">setTimeout</button>
+            <button onclick="addCallback()">File Read</button>
+          </div>
+
+          <div class="control-section">
+            <h3>🎮 Control Loop</h3>
+            <button class="step-btn" onclick="stepEventLoop()">
+              👆 Next Step
+            </button>
+            <button onclick="autoRun()">▶️ Auto Run</button>
+            <button onclick="stopAuto()">⏸️ Stop</button>
+            <button onclick="clearAll()">🗑️ Clear All</button>
+          </div>
+
+          <div class="control-section">
+            <h3>📺 Output Console</h3>
+            <div class="output" id="output"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      class EventLoopSimulator {
+        constructor() {
+          this.callStack = [];
+          this.microtaskQueue = [];
+          this.timerQueue = [];
+          this.callbackQueue = [];
+          this.output = [];
+          this.isRunning = false;
+          this.autoInterval = null;
+          this.currentPhase = "idle";
+          this.stepCount = 0;
+        }
+
+        addToCallStack(task) {
+          this.callStack.push(task);
+          this.updateDisplay();
+        }
+
+        addToMicrotaskQueue(task) {
+          this.microtaskQueue.push(task);
+          this.updateDisplay();
+        }
+
+        addToTimerQueue(task) {
+          this.timerQueue.push(task);
+          this.updateDisplay();
+        }
+
+        addToCallbackQueue(task) {
+          this.callbackQueue.push(task);
+          this.updateDisplay();
+        }
+
+        executeStep() {
+          const waiter = document.getElementById("waiter");
+          const status = document.getElementById("waiter-status");
+
+          waiter.classList.add("working");
+          setTimeout(() => waiter.classList.remove("working"), 500);
+
+          // Phase 1: Execute call stack
+          if (this.callStack.length > 0) {
+            this.currentPhase = "call-stack";
+            const task = this.callStack.shift();
+            status.textContent = `Executing: ${task.name}`;
+            this.output.push(`> ${task.name}`);
+
+            // Execute the task
+            if (task.execute) {
+              task.execute();
+            }
+
+            this.updateDisplay();
+            return true;
+          }
+
+          // Phase 2: Process ALL microtasks
+          if (this.microtaskQueue.length > 0) {
+            this.currentPhase = "microtasks";
+            const task = this.microtaskQueue.shift();
+            status.textContent = `VIP Service: ${task.name}`;
+            this.output.push(`> ${task.name}`);
+
+            if (task.execute) {
+              task.execute();
+            }
+
+            this.updateDisplay();
+            return true;
+          }
+
+          // Phase 3: Process ONE timer
+          if (this.timerQueue.length > 0) {
+            this.currentPhase = "timers";
+            const task = this.timerQueue.shift();
+            status.textContent = `Timer Ready: ${task.name}`;
+            this.output.push(`> ${task.name}`);
+
+            if (task.execute) {
+              task.execute();
+            }
+
+            this.updateDisplay();
+            return true;
+          }
+
+          // Phase 4: Process ONE callback
+          if (this.callbackQueue.length > 0) {
+            this.currentPhase = "callbacks";
+            const task = this.callbackQueue.shift();
+            status.textContent = `Serving Order: ${task.name}`;
+            this.output.push(`> ${task.name}`);
+
+            if (task.execute) {
+              task.execute();
+            }
+
+            this.updateDisplay();
+            return true;
+          }
+
+          // No tasks remaining
+          this.currentPhase = "idle";
+          status.textContent = "Waiting for customers...";
+          this.updateDisplay();
+          return false;
+        }
+
+        updateDisplay() {
+          this.updateQueue("call-stack", this.callStack);
+          this.updateQueue("microtask-queue", this.microtaskQueue);
+          this.updateQueue("timer-queue", this.timerQueue);
+          this.updateQueue("callback-queue", this.callbackQueue);
+          this.updateOutput();
+          this.updatePhase();
+        }
+
+        updateQueue(queueId, queue) {
+          const element = document.getElementById(queueId);
+          element.innerHTML = "";
+
+          queue.forEach((task) => {
+            const item = document.createElement("div");
+            item.className = "queue-item";
+            item.textContent = task.name;
+            element.appendChild(item);
+          });
+
+          if (queue.length === 0) {
+            element.innerHTML =
+              '<div style="text-align: center; opacity: 0.5; font-style: italic;">Empty</div>';
+          }
+        }
+
+        updateOutput() {
+          const element = document.getElementById("output");
+          element.innerHTML = "";
+
+          this.output.slice(-10).forEach((line) => {
+            const div = document.createElement("div");
+            div.className = "output-line";
+            div.textContent = line;
+            element.appendChild(div);
+          });
+
+          element.scrollTop = element.scrollHeight;
+        }
+
+        updatePhase() {
+          const element = document.getElementById("current-phase");
+          const phases = {
+            "call-stack": "1️⃣ Executing Current Tasks",
+            microtasks: "2️⃣ Handling VIP Customers",
+            timers: "3️⃣ Checking Kitchen Timers",
+            callbacks: "4️⃣ Serving Regular Orders",
+            idle: "😴 Waiting for customers...",
+          };
+
+          element.textContent = `Phase: ${phases[this.currentPhase]}`;
+          element.className =
+            this.currentPhase === "idle" ? "phase" : "phase current-phase";
+        }
+
+        clear() {
+          this.callStack = [];
+          this.microtaskQueue = [];
+          this.timerQueue = [];
+          this.callbackQueue = [];
+          this.output = [];
+          this.currentPhase = "idle";
+          this.updateDisplay();
+        }
+      }
+
+      const simulator = new EventLoopSimulator();
+
+      function addConsoleLog() {
+        simulator.addToCallStack({
+          name: `console.log("Hello ${Math.floor(Math.random() * 100)}")`,
+          execute: () => {},
+        });
+      }
+
+      function addPromise() {
+        simulator.addToMicrotaskQueue({
+          name: `Promise.resolve().then(...)`,
+          execute: () => {},
+        });
+      }
+
+      function addTimeout() {
+        simulator.addToTimerQueue({
+          name: `setTimeout(..., ${Math.floor(Math.random() * 1000)}ms)`,
+          execute: () => {},
+        });
+      }
+
+      function addCallback() {
+        simulator.addToCallbackQueue({
+          name: `fs.readFile callback`,
+          execute: () => {},
+        });
+      }
+
+      function stepEventLoop() {
+        simulator.executeStep();
+      }
+
+      function autoRun() {
+        if (simulator.autoInterval) return;
+
+        simulator.autoInterval = setInterval(() => {
+          const hasWork = simulator.executeStep();
+          if (!hasWork) {
+            // Add some random tasks to keep it interesting
+            if (Math.random() < 0.3) {
+              const actions = [
+                addConsoleLog,
+                addPromise,
+                addTimeout,
+                addCallback,
+              ];
+              actions[Math.floor(Math.random() * actions.length)]();
+            }
+          }
+        }, 1500);
+      }
+
+      function stopAuto() {
+        if (simulator.autoInterval) {
+          clearInterval(simulator.autoInterval);
+          simulator.autoInterval = null;
+        }
+      }
+
+      function clearAll() {
+        stopAuto();
+        simulator.clear();
+      }
+
+      // Initialize display
+      simulator.updateDisplay();
+    </script>
+  </body>
+</html>
